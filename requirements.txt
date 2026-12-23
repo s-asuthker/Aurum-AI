@@ -1,0 +1,12 @@
+Flask
+gunicorn
+python-dotenv
+forex-python
+matplotlib
+numpy
+pandas
+plotly
+requests
+sympy
+wikipedia
+yfinance
