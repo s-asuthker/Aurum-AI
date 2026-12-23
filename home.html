@@ -41,10 +41,10 @@
 </div>
   <h4>Image of the Day</h4>
   <div class="square_box">
-      <img class="images" src="/static/images/{{ image }}" alt="glorious cities skylines">
-      <img class="images" src="/static/images/{{ image2 }}" alt="glorious cities skylines">
-      <img class="images" src="/static/images/{{ image3 }}" alt="glorious cities skylines">
-      <img class="images" src="/static/images/{{ image4 }}" alt="glorious cities skylines">
+      {% if image %}<img class="images" src="{{ url_for('static', filename='images/' + image) }}" alt="City skyline">{% endif %}
+      {% if image2 %}<img class="images" src="{{ url_for('static', filename='images/' + image2) }}" alt="City skyline">{% endif %}
+      {% if image3 %}<img class="images" src="{{ url_for('static', filename='images/' + image3) }}" alt="City skyline">{% endif %}
+      {% if image4 %}<img class="images" src="{{ url_for('static', filename='images/' + image4) }}" alt="City skyline">{% endif %}
   </div>
 
   <p>Images and Wesbite by Siddharth Asuthker</p>

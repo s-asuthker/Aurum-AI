@@ -1,5 +1,7 @@
 
 from flask import Flask, render_template, request
+from functools import lru_cache
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -323,89 +325,66 @@ def economic():
         chart2=chart_output2, chart3=chart_output3, chart4=chart_output4,
         chart5=chart_output5, chart6=chart_output6,ai_summary=ai_summary
     )
-def data_collecter():
-    global last_day, current_fact, current_fact2, current_fact3, prate, prate2, prate3,prate4,prate5,prate6,prate7, chosen_image, chosen_image2, chosen_image3, chosen_image4
+@lru_cache(maxsize=2)
+def _homepage_data(day, time_bucket):
+    rng = random.Random(day.toordinal())
+    facts = list(surprising_facts.values())
+    selected = rng.sample(facts, min(3, len(facts)))
+    selected += [""] * (3 - len(selected))
 
-    today_dt = datetime.datetime.today()
-    day_ofyear = today_dt.timetuple().tm_yday+2
+    image_folder = Path(__file__).resolve().parent / "static" / "images"
+    images = sorted(
+        item.name for item in image_folder.iterdir()
+        if item.is_file() and item.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+    ) if image_folder.is_dir() else []
+    chosen = rng.sample(images, min(4, len(images)))
+    chosen += [""] * (4 - len(chosen))
 
-    # initialize globals if first run
-    if 'current_fact' not in globals() or current_fact is None:
-        current_fact = current_fact2 = current_fact3 = None
-        prate = prate2 = prate3= prate4= prate5= prate6= prate7 = None
-        chosen_image = None
-        chosen_image2 = None
-        chosen_image3 = None
-        chosen_image4 = None
-        last_day = None
+    rates = {}
+    try:
+        rates = CurrencyRates().get_rates("USD") or {}
+    except Exception as error:
+        print(f"Exchange rates unavailable: {type(error).__name__}")
 
-    # update daily data if a new day
-    if last_day != day_ofyear:
-        num_facts = len(surprising_facts)
-        fact_key = random.sample(range(num_facts), 3)
-        current_fact = surprising_facts[fact_key[0]]
-        current_fact2 = surprising_facts[fact_key[1]]
-        current_fact3 = surprising_facts[fact_key[2]]
+    def inverse(currency):
+        value = rates.get(currency)
+        return 1 / value if value else None
 
-        # get currency rates
-        c = CurrencyRates()
-        prate = c.get_rate('USD', 'EUR')
-        prate2 = c.get_rate('EUR', 'USD')
-        prate3 = c.get_rate('USD', 'CAD')
-        prate4 = c.get_rate('USD', 'JPY')
-        prate5 = c.get_rate('USD', 'GBP')
-        prate6 = c.get_rate('GBP', 'USD')
-        prate7 = c.get_rate('USD', 'INR')
-        # image of the day
-        image_folder = "static/images"
-        images = sorted(os.listdir(image_folder))
-        li_item = date.today().toordinal() % len(images)
-        print(li_item)
-        chosen_image, chosen_image2,chosen_image3,chosen_image4 = random.sample(images,4)
-        if chosen_image:
-            print("Image 1 successfully extracted.")
-        else:
-            print("Image 1 FAILED.")
-        if chosen_image2:
-            print("Image 2 successfully extracted.")
-        else:
-            print("Image 2 FAILED.")
-        if chosen_image3:
-            print("Image 3 successfully extracted.")
-        else:
-            print("Image 3 FAILED.")
-        if chosen_image4:
-            print("Image 4 successfully extracted.")
-        else:
-            print("Image 4 FAILED.")
-        last_day = day_ofyear
+    gold_price = None
+    oil_price = None
+    try:
+        gold_price = yf.Ticker("GC=F").info.get("regularMarketPrice")
+    except Exception as error:
+        print(f"Gold price unavailable: {type(error).__name__}")
+    try:
+        oil_price = yf.Ticker("CL=F").fast_info.get("last_price")
+    except Exception as error:
+        print(f"Oil price unavailable: {type(error).__name__}")
 
-
-
-    gold = yf.Ticker("GC=F")
-    gold_price = gold.info.get('regularMarketPrice')
-    oil = yf.Ticker("CL=F")
-    oil_price = oil.fast_info.get("last_price")
-    print(oil_price)
-    # always return a dictionary
     return {
-        "selected_fact1": current_fact,
-        "selected_fact2": current_fact2,
-        "selected_fact3": current_fact3,
-        "rate": prate,
-        "rate2": prate2,
-        "rate3": prate3,
-        "rate4": prate4,
-        "rate5": prate5,
-        "rate6": prate6,
-        "rate7": prate7,
-        "image": chosen_image,
-        "image2": chosen_image2,
-        "image3": chosen_image3,
-        "image4": chosen_image4,
+        "selected_fact1": selected[0],
+        "selected_fact2": selected[1],
+        "selected_fact3": selected[2],
+        "rate": rates.get("EUR"),
+        "rate2": inverse("EUR"),
+        "rate3": rates.get("CAD"),
+        "rate4": rates.get("JPY"),
+        "rate5": rates.get("GBP"),
+        "rate6": inverse("GBP"),
+        "rate7": rates.get("INR"),
+        "image": chosen[0],
+        "image2": chosen[1],
+        "image3": chosen[2],
+        "image4": chosen[3],
         "wgold_price": gold_price,
-        "woil_price": oil_price
+        "woil_price": oil_price,
     }
+
+
+def data_collecter():
+    return _homepage_data(date.today(), int(time.time() // 300)).copy()
+
+
 @app.route('/canadculator', methods=['GET', 'POST'])
 def calculator():
     adv_oper = {"tan": np.tan,
