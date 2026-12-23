@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weather · Aurum-Canad</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="page-nav" aria-label="Main navigation">
+    <a href="{{ url_for('home') }}">← Home</a>
+    <a href="{{ url_for('fin_predict') }}">Stocks &amp; AI</a>
+  </nav>
+  <main class="weather-layout">
+    <section class="weather-card">
+      <p style="color: var(--cyan); font-weight: 700; letter-spacing: .12em; text-transform: uppercase;">Live conditions</p>
+      <h1>Weather, <span style="color: var(--red-bright)">where you are.</span></h1>
+      <p>Look up current temperature and wind for any city.</p>
+      <form class="weather-form" method="POST" action="{{ url_for('weather') }}">
+        <input id="city" name="city" type="text" value="{{ city }}" placeholder="Try Toronto or Vancouver" aria-label="City" required>
+        <button type="submit">Get weather <span aria-hidden="true">↗</span></button>
+      </form>
+      {% if error %}<p class="weather-error" role="alert">{{ error }}</p>{% endif %}
+      {% if temp is not none and wind is not none %}
+      <div class="weather-results" aria-live="polite">
+        <div class="weather-metric"><span>Temperature</span><strong>{{ temp }}°C</strong></div>
+        <div class="weather-metric"><span>Wind speed</span><strong>{{ wind }} km/h</strong></div>
+      </div>
+      {% endif %}
+    </section>
+    <aside class="weather-card weather-art" aria-label="Weather conditions illustration">
+      {% if wimage %}
+        <img src="{{ url_for('static', filename='temp_pic/' + wimage) }}" alt="{{ 'Cold weather' if wimage == 'cold.png' else 'Mild weather' if wimage == 'mild.png' else 'Warm weather' }}">
+      {% else %}
+        <div><p style="color: var(--cyan); font-size: 1.1rem;">A little forecast goes a long way.</p><p>Enter a city to reveal the conditions.</p></div>
+      {% endif %}
+    </aside>
+  </main>
+</body>
+</html>
