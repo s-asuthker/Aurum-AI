@@ -325,6 +325,24 @@ def economic():
         chart2=chart_output2, chart3=chart_output3, chart4=chart_output4,
         chart5=chart_output5, chart6=chart_output6,ai_summary=ai_summary
     )
+def _latest_futures_price(symbol):
+    ticker = yf.Ticker(symbol)
+    try:
+        value = ticker.fast_info.last_price
+        if value is not None and np.isfinite(value):
+            return float(value)
+    except Exception as error:
+        print(f"{symbol} quote unavailable: {type(error).__name__}")
+    try:
+        closes = ticker.history(period="5d", timeout=8)["Close"].dropna()
+        if not closes.empty:
+            value = float(closes.iloc[-1])
+            return value if np.isfinite(value) else None
+    except Exception as error:
+        print(f"{symbol} history unavailable: {type(error).__name__}")
+    return None
+
+
 @lru_cache(maxsize=2)
 def _homepage_data(day, time_bucket):
     rng = random.Random(day.toordinal())
@@ -350,16 +368,8 @@ def _homepage_data(day, time_bucket):
         value = rates.get(currency)
         return 1 / value if value else None
 
-    gold_price = None
-    oil_price = None
-    try:
-        gold_price = yf.Ticker("GC=F").info.get("regularMarketPrice")
-    except Exception as error:
-        print(f"Gold price unavailable: {type(error).__name__}")
-    try:
-        oil_price = yf.Ticker("CL=F").fast_info.get("last_price")
-    except Exception as error:
-        print(f"Oil price unavailable: {type(error).__name__}")
+    gold_price = _latest_futures_price("GC=F")
+    oil_price = _latest_futures_price("CL=F")
 
     return {
         "selected_fact1": selected[0],
