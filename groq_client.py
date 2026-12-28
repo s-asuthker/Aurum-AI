@@ -8,7 +8,7 @@ DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b"
 
 def groq_chat(prompt, *, system_prompt=None, json_mode=False, max_tokens=400):
     """Send a prompt to Groq and return the assistant's text response."""
-    api_key = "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"  # Replace this value with your new Groq API key.
+    api_key = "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"
 
     messages = []
     if system_prompt:
